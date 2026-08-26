@@ -2,7 +2,7 @@
 applyTo: 'tests/**/*.{ts,tsx}'
 ---
 
-# Instruções — Testes (Vitest + Playwright)
+# Instruções — Testes (Vitest + Testing Library)
 
 ## Unitários (Vitest + Testing Library)
 
@@ -13,11 +13,4 @@ applyTo: 'tests/**/*.{ts,tsx}'
 - Faça `mock` da camada de rede (`src/services/`), nunca chame a API real.
 - Cubra: caminho feliz, estado de erro, estado vazio e conversão de unidades.
 
-## E2E (Playwright)
-
-- Arquivos em `tests/e2e/`, nomeados `*.spec.ts`.
-- Intercepte chamadas de rede com `page.route` para tornar os testes
-  determinísticos.
-- Teste fluxos de usuário ponta a ponta: buscar cidade → ver clima → trocar
-  unidade → ver previsão.
-- Inclua ao menos um teste no viewport mobile.
+Não há suíte E2E configurada neste repositório.

@@ -10,7 +10,6 @@
         "GitHub.copilot",
         "GitHub.copilot-chat",
         "biomejs.biome",
-        "ms-playwright.playwright",
         "bradlc.vscode-tailwindcss",
         "vitest.explorer"
       ],
@@ -20,7 +19,7 @@
       }
     }
   },
-  "postCreateCommand": "corepack enable && pnpm install && pnpm exec playwright install --with-deps chromium",
+  "postCreateCommand": "corepack enable && pnpm install",
   "forwardPorts": [5173],
   "portsAttributes": {
     "5173": {

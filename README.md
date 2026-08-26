@@ -59,7 +59,6 @@ Cada módulo tem **README.md**, **challenge.md**, **prompts.md** e
 
 ```bash
 pnpm install
-pnpm exec playwright install   # navegadores para os testes E2E
 ```
 
 ### Scripts
@@ -73,7 +72,6 @@ pnpm format          # Biome (formatação)
 pnpm check           # Biome (lint + formatação)
 pnpm test            # testes unitários (Vitest)
 pnpm test:coverage   # cobertura
-pnpm test:e2e        # testes E2E (Playwright)
 ```
 
 ---
@@ -106,7 +104,7 @@ Decisões-chave:
 
 - **TypeScript** (strict) · **React** · **Vite**
 - **Tailwind CSS** (tema dark glassmorphism)
-- **Vitest** + **Testing Library** (unit) · **Playwright** (E2E)
+- **Vitest** + **Testing Library** (testes automatizados)
 - **Biome** (lint + formatação)
 - **pnpm** (gerenciador de pacotes)
 - **Open-Meteo** (geocoding + forecast, sem API key)

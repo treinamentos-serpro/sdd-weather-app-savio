@@ -15,7 +15,6 @@
 - [ ] `pnpm lint` passa
 - [ ] `pnpm build` passa
 - [ ] `pnpm test` passa
-- [ ] Testes E2E relevantes passam (`pnpm test:e2e`)
 - [ ] Estados de loading, erro e vazio tratados
 - [ ] Acessibilidade básica (roles/labels, foco, teclado)
 

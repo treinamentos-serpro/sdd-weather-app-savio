@@ -1,5 +1,5 @@
 ---
-description: 'Test Agent — projeta e implementa testes unitários (Vitest) e E2E (Playwright) a partir dos critérios de aceite.'
+description: 'Test Agent — projeta e implementa testes unitários (Vitest + Testing Library) a partir dos critérios de aceite.'
 tools: ['codebase', 'search', 'editFiles', 'runCommands', 'problems']
 ---
 
@@ -18,14 +18,11 @@ spec e das tarefas.
 ## Saída
 
 - Testes unitários em `tests/unit/`
-- Testes E2E em `tests/e2e/`
 
 ## Estratégia
 
 - **Unitários:** funções puras (conversão C/F), services (com mock de rede),
   componentes (estados loading/erro/vazio/sucesso).
-- **E2E:** fluxos de usuário com `page.route` para respostas determinísticas;
-  incluir viewport mobile.
 - Cubra explicitamente os **edge cases** da spec.
 
 ## Regras

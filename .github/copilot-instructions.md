@@ -23,7 +23,6 @@ Antes de implementar qualquer feature, confirme que existe especificação
 - **UI:** React + Vite
 - **Estilo:** Tailwind CSS (tema dark glassmorphism)
 - **Testes unitários:** Vitest + Testing Library
-- **Testes E2E:** Playwright
 - **API de dados:** Open-Meteo (geocoding + forecast, sem API key)
 - **Gerenciador de pacotes:** pnpm
 - **Lint + formatação:** Biome
