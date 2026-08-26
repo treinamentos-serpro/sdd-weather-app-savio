@@ -1,15 +1,17 @@
-import { describe, it, expect } from 'vitest';
-import { getWeatherInfo, getWeatherLabel, getWeatherIcon } from '../../src/lib/weatherCodes';
+import { describe, expect, it } from 'vitest';
+import { getWeatherIcon, getWeatherInfo, getWeatherLabel } from '../../src/lib/weatherCodes';
 
 describe('weatherCodes', () => {
-  it('mapeia códigos conhecidos', () => {
-    expect(getWeatherLabel(0)).toBe('Céu limpo');
+  it('mapeia um código conhecido para rótulo e ícone', () => {
+    expect(getWeatherInfo(0)).toEqual({ label: 'Céu limpo', icon: '☀️' });
+    expect(getWeatherLabel(95)).toBe('Trovoadas');
     expect(getWeatherIcon(95)).toBe('⛈️');
   });
 
-  it('usa fallback para código desconhecido', () => {
-    const info = getWeatherInfo(123456);
-    expect(info.label).toBe('Condição desconhecida');
-    expect(info.icon).toBeTruthy();
+  it('retorna fallback para código desconhecido', () => {
+    expect(getWeatherInfo(123456)).toEqual({
+      label: 'Condição desconhecida',
+      icon: '🌡️',
+    });
   });
 });
