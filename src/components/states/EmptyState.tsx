@@ -1,17 +1,16 @@
-interface EmptyStateProps {
+export interface EmptyStateProps {
   title: string;
   hint?: string;
 }
 
-/** Estado vazio (nenhuma busca feita ou nenhum resultado). */
 export default function EmptyState({ title, hint }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center gap-2 py-16 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-white/10 bg-white/5 py-12 text-center backdrop-blur-md">
       <span aria-hidden="true" className="text-4xl">
-        🌍
+        ?
       </span>
-      <p className="text-white/80">{title}</p>
-      {hint && <p className="text-sm text-white/50">{hint}</p>}
+      <h2 className="max-w-prose break-words text-lg font-semibold text-white">{title}</h2>
+      {hint && <p className="max-w-prose break-words text-sm text-white/70">{hint}</p>}
     </div>
   );
 }

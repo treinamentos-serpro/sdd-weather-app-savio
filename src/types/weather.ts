@@ -1,47 +1,44 @@
-/**
- * Contratos de domínio compartilhados do Weather App.
- *
- * Decisão de arquitetura: as temperaturas são sempre armazenadas em Celsius
- * internamente e convertidas apenas na camada de apresentação. Assim, a troca
- * de unidade (C/F) nunca dispara um novo request.
- */
-
+/** Unidade usada para exibir temperaturas na interface. */
 export type Unit = 'celsius' | 'fahrenheit';
 
-/** Resultado da API de geocoding (uma cidade). */
+/** Cidade selecionada pelo usuário. */
 export interface City {
-  id: number;
+  id: string;
   name: string;
   country: string;
-  /** Estado/região, quando disponível (ajuda a desambiguar homônimos). */
   admin1?: string;
   latitude: number;
   longitude: number;
+  timezone?: string;
 }
 
-/** Condições atuais. Temperatura sempre em °C. */
+/** Condições meteorológicas atuais, sempre armazenadas em Celsius. */
 export interface CurrentWeather {
-  temperature: number;
+  time: string;
+  temperature: number | null;
   weatherCode: number;
+  weatherDescription: string;
+  isDay: number;
   humidity: number;
   windSpeed: number;
-  pressure: number;
   precipitation: number;
-  time: string;
+  pressure: number;
 }
 
-/** Um dia da previsão. Temperaturas sempre em °C. */
+/** Previsão diária, sempre armazenada em Celsius. */
 export interface ForecastDay {
   date: string;
-  min: number;
-  max: number;
+  temperatureMin: number;
+  temperatureMax: number;
   weatherCode: number;
+  weatherDescription: string;
   precipitationProbability: number;
 }
 
-/** Agregado entregue à UI: cidade + clima atual + 5 dias de previsão. */
+/** Dados meteorológicos da cidade selecionada. */
 export interface WeatherData {
   city: City;
-  current: CurrentWeather;
-  forecast: ForecastDay[];
+  currentWeather: CurrentWeather;
+  forecastDays: ForecastDay[];
+  unit: Unit;
 }

@@ -1,10 +1,10 @@
-import type { CurrentWeather as CurrentWeatherType, City, Unit } from '../types/weather';
-import { formatTemperature } from '../lib/temperature';
+import { formatTemperatureWithUnit } from '../lib/temperature';
 import { getWeatherIcon, getWeatherLabel } from '../lib/weatherCodes';
+import type { City, CurrentWeather as CurrentWeatherData, Unit } from '../types/weather';
 
-interface CurrentWeatherProps {
+export interface CurrentWeatherProps {
   city: City;
-  current: CurrentWeatherType;
+  current: CurrentWeatherData;
   unit: Unit;
 }
 
@@ -21,55 +21,51 @@ function Metric({ icon, label, value }: MetricProps) {
         {icon}
       </span>
       <div>
-        <p className="text-xs text-white/50">{label}</p>
-        <p className="font-semibold">{value}</p>
+        <p className="text-xs text-white/60">{label}</p>
+        <p className="font-semibold text-white">{value}</p>
       </div>
     </div>
   );
 }
 
-/** Seção "hero" com as condições atuais da cidade selecionada. */
+function formatMetric(value: number, suffix: string): string {
+  return Number.isFinite(value) ? `${Math.round(value)}${suffix}` : '—';
+}
+
 export default function CurrentWeather({ city, current, unit }: CurrentWeatherProps) {
   const location = [city.admin1, city.country].filter(Boolean).join(', ');
+  const temperature = formatTemperatureWithUnit(current.temperature, unit);
 
   return (
     <section
       aria-label="Clima atual"
-      className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-md shadow-glass md:p-8"
+      className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-glass backdrop-blur-md md:p-8"
     >
-      <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h2 className="text-2xl font-bold md:text-3xl">{city.name}</h2>
-          {location && <p className="text-white/60">{location}</p>}
+          <h2 className="break-words text-2xl font-bold text-white md:text-3xl">{city.name}</h2>
+          {location && <p className="break-words text-white/70">{location}</p>}
 
-          <div className="mt-6 flex items-center gap-4">
+          <div className="mt-8 flex items-center gap-4">
             <span aria-hidden="true" className="text-6xl">
               {getWeatherIcon(current.weatherCode)}
             </span>
-            <span className="text-6xl font-light md:text-7xl">
-              {formatTemperature(current.temperature, unit)}
-            </span>
+            <p className="text-6xl font-light tracking-tight text-white md:text-7xl">
+              {temperature}
+            </p>
           </div>
-          <p className="mt-2 text-white/70">{getWeatherLabel(current.weatherCode)}</p>
+          <p className="mt-3 text-lg text-white/80">{getWeatherLabel(current.weatherCode)}</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Metric icon="💧" label="Umidade" value={`${Math.round(current.humidity)}%`} />
-          <Metric
-            icon="💨"
-            label="Vento"
-            value={`${Math.round(current.windSpeed)} km/h`}
-          />
+        <div className="grid min-w-0 grid-cols-2 gap-3 lg:max-w-md">
+          <Metric icon="💧" label="Umidade" value={formatMetric(current.humidity, '%')} />
+          <Metric icon="💨" label="Vento" value={formatMetric(current.windSpeed, ' km/h')} />
           <Metric
             icon="🌧️"
             label="Precipitação"
-            value={`${current.precipitation} mm`}
+            value={formatMetric(current.precipitation, ' mm')}
           />
-          <Metric
-            icon="📊"
-            label="Pressão"
-            value={`${Math.round(current.pressure)} hPa`}
-          />
+          <Metric icon="📊" label="Pressão" value={formatMetric(current.pressure, ' hPa')} />
         </div>
       </div>
     </section>

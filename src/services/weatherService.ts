@@ -1,10 +1,10 @@
+import { getWeatherLabel } from '../lib/weatherCodes';
 import type { City, CurrentWeather, ForecastDay, WeatherData } from '../types/weather';
 
 const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 const REQUEST_TIMEOUT_MS = 10_000;
 
-/** Erro tipado da camada de dados, com mensagem amigável ao usuário. */
 export class WeatherServiceError extends Error {
   constructor(message: string) {
     super(message);
@@ -12,128 +12,162 @@ export class WeatherServiceError extends Error {
   }
 }
 
-/** Faz um fetch com timeout via AbortController. */
-async function fetchWithTimeout(url: string): Promise<Response> {
+export async function fetchWithTimeout(url: string): Promise<Response> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
   try {
     return await fetch(url, { signal: controller.signal });
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new WeatherServiceError('A requisição demorou demais. Tente novamente.');
+  } catch (error) {
+    if (isAbortError(error)) {
+      throw new WeatherServiceError('A requisição demorou demais.');
     }
-    throw new WeatherServiceError('Falha de rede. Verifique sua conexão.');
+
+    throw new WeatherServiceError('Falha de rede.');
   } finally {
-    clearTimeout(timeout);
+    clearTimeout(timeoutId);
   }
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError'
+  );
 }
 
 interface GeocodingResult {
-  id: number;
-  name: string;
-  country?: string;
-  admin1?: string;
-  latitude: number;
-  longitude: number;
+  id?: number | null;
+  name?: string | null;
+  country?: string | null;
+  admin1?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  timezone?: string;
 }
 
-/**
- * Busca cidades por nome (geocoding). Retorna lista vazia quando não há
- * resultados — o estado "vazio" é tratado pela camada de UI.
- */
-export async function searchCities(name: string): Promise<City[]> {
-  const query = name.trim();
-  if (!query) return [];
+interface GeocodingResponse {
+  results?: GeocodingResult[];
+}
 
-  const url = `${GEOCODING_URL}?name=${encodeURIComponent(query)}&count=5&language=pt&format=json`;
-  const res = await fetchWithTimeout(url);
-  if (!res.ok) {
-    throw new WeatherServiceError('Não foi possível buscar a cidade. Tente novamente.');
+async function readJson<T>(response: Response): Promise<T> {
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new WeatherServiceError('Resposta inválida do serviço. Tente novamente.');
   }
-
-  const data = (await res.json()) as { results?: GeocodingResult[] };
-  if (!data.results) return [];
-
-  return data.results.map((r) => ({
-    id: r.id,
-    name: r.name,
-    country: r.country ?? '',
-    admin1: r.admin1,
-    latitude: r.latitude,
-    longitude: r.longitude,
-  }));
 }
 
 interface ForecastResponse {
   current?: {
-    time: string;
-    temperature_2m: number;
-    relative_humidity_2m: number;
-    wind_speed_10m: number;
-    surface_pressure: number;
-    precipitation: number;
-    weather_code: number;
+    time?: string | null;
+    temperature_2m?: number | null;
+    relative_humidity_2m?: number | null;
+    wind_speed_10m?: number | null;
+    surface_pressure?: number | null;
+    precipitation?: number | null;
+    weather_code?: number | null;
+    is_day?: number | null;
   };
   daily?: {
-    time: string[];
-    weather_code: number[];
-    temperature_2m_max: number[];
-    temperature_2m_min: number[];
-    precipitation_probability_max: (number | null)[];
+    time?: (string | null)[];
+    temperature_2m_min?: (number | null)[];
+    temperature_2m_max?: (number | null)[];
+    weather_code?: (number | null)[];
+    precipitation_probability_max?: (number | null)[];
   };
 }
 
-function mapCurrent(c: NonNullable<ForecastResponse['current']>): CurrentWeather {
-  return {
-    time: c.time,
-    temperature: c.temperature_2m,
-    humidity: c.relative_humidity_2m,
-    windSpeed: c.wind_speed_10m,
-    pressure: c.surface_pressure,
-    precipitation: c.precipitation,
-    weatherCode: c.weather_code,
-  };
+function safeNumber(value: number | null | undefined, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-function mapForecast(d: NonNullable<ForecastResponse['daily']>): ForecastDay[] {
-  return d.time.map((date, i) => ({
-    date,
-    weatherCode: d.weather_code[i],
-    max: d.temperature_2m_max[i],
-    min: d.temperature_2m_min[i],
-    precipitationProbability: d.precipitation_probability_max[i] ?? 0,
+function safeOptionalNumber(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+export async function searchCities(name: string): Promise<City[]> {
+  const query = name.trim();
+  if (!query) {
+    return [];
+  }
+
+  const url = `${GEOCODING_URL}?name=${encodeURIComponent(query)}&count=5&language=pt&format=json`;
+  const response = await fetchWithTimeout(url);
+
+  if (!response.ok) {
+    throw new WeatherServiceError('Não foi possível buscar a cidade. Tente novamente.');
+  }
+
+  const data = await readJson<GeocodingResponse>(response);
+  if (!Array.isArray(data.results)) {
+    return [];
+  }
+
+  return data.results.map((result) => ({
+    id: result.id == null ? '' : String(result.id),
+    name: result.name ?? '—',
+    country: result.country ?? '',
+    admin1: result.admin1 ?? undefined,
+    latitude: safeNumber(result.latitude),
+    longitude: safeNumber(result.longitude),
+    timezone: result.timezone,
   }));
 }
 
-/**
- * Busca o clima atual e a previsão de 5 dias para uma cidade.
- * Temperaturas retornam em Celsius (conversão fica na UI).
- */
+function mapCurrentWeather(current: NonNullable<ForecastResponse['current']>): CurrentWeather {
+  return {
+    time: current.time ?? '',
+    temperature: safeOptionalNumber(current.temperature_2m),
+    weatherCode: safeNumber(current.weather_code, -1),
+    weatherDescription: getWeatherLabel(safeNumber(current.weather_code, -1)),
+    isDay: safeNumber(current.is_day),
+    humidity: safeNumber(current.relative_humidity_2m),
+    windSpeed: safeNumber(current.wind_speed_10m),
+    precipitation: safeNumber(current.precipitation),
+    pressure: safeNumber(current.surface_pressure),
+  };
+}
+
+function mapForecastDays(daily: NonNullable<ForecastResponse['daily']>): ForecastDay[] {
+  return (daily.time ?? []).slice(0, 5).map((date, index) => {
+    const weatherCode = safeNumber(daily.weather_code?.[index], -1);
+
+    return {
+      date: date ?? '',
+      temperatureMin: safeNumber(daily.temperature_2m_min?.[index]),
+      temperatureMax: safeNumber(daily.temperature_2m_max?.[index]),
+      weatherCode,
+      weatherDescription: getWeatherLabel(weatherCode),
+      precipitationProbability: safeNumber(daily.precipitation_probability_max?.[index]),
+    };
+  });
+}
+
 export async function getWeather(city: City): Promise<WeatherData> {
   const params = new URLSearchParams({
     latitude: String(city.latitude),
     longitude: String(city.longitude),
     current:
-      'temperature_2m,relative_humidity_2m,wind_speed_10m,surface_pressure,precipitation,weather_code',
-    daily:
-      'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+      'temperature_2m,relative_humidity_2m,wind_speed_10m,surface_pressure,precipitation,weather_code,is_day',
+    daily: 'temperature_2m_min,temperature_2m_max,weather_code,precipitation_probability_max',
     forecast_days: '5',
     timezone: 'auto',
   });
 
-  const res = await fetchWithTimeout(`${FORECAST_URL}?${params.toString()}`);
-  if (!res.ok) {
+  const response = await fetchWithTimeout(`${FORECAST_URL}?${params.toString()}`);
+  if (!response.ok) {
     throw new WeatherServiceError('Não foi possível carregar o clima. Tente novamente.');
   }
 
-  const data = (await res.json()) as ForecastResponse;
+  const data = await readJson<ForecastResponse>(response);
   if (!data.current || !data.daily) {
     throw new WeatherServiceError('Resposta de clima incompleta. Tente novamente.');
   }
 
   return {
     city,
-    current: mapCurrent(data.current),
-    forecast: mapForecast(data.daily),
+    currentWeather: mapCurrentWeather(data.current),
+    forecastDays: mapForecastDays(data.daily),
+    unit: 'celsius',
   };
 }
